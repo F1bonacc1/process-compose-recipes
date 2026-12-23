@@ -1,0 +1,7 @@
+name: node-worker
+description: Save, compute and read one Node.js report in three short-lived processes
+version: 1.0.0
+author: primitivesystemsdev
+tags: [nodejs, typescript, sqlite, worker]
+last_updated: 2026-12-23T16:42:00Z
+min_version: "1.130.0"

@@ -1,0 +1,35 @@
+version: "0.5"
+
+# From this file's directory, set up the sample once with Node 24.20+ (24.x) and npm 11.
+# npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.6.0 --init --example &&
+# cd invoice-worker
+# Review report.mts and first-job/job.json before running the report.
+# process-compose --no-server --disable-dotenv -t=false -f ../process-compose.yaml
+# A successful run prints {"count":3,"total":250} and exits.
+# Set INVOICE_REQUEST_ID to start a different request. Keep the same ID for a retry.
+processes:
+  submit-report:
+    command: |
+      if [ "$(basename "$PWD")" != invoice-worker ] || ! grep -Fqs '"./report.mts#buildReport"' first-job/job.json; then
+        echo "Run from the generated invoice-worker directory." >&2
+        exit 2
+      fi
+      exec node first-job/worker.mjs request "$(printenv INVOICE_REQUEST_ID || echo demo-1)" < sample.json
+    availability:
+      restart: exit_on_failure
+
+  report-worker:
+    command: node first-job/worker.mjs work-next --id "$(printenv INVOICE_REQUEST_ID || echo demo-1)"
+    depends_on:
+      submit-report:
+        condition: process_completed_successfully
+    availability:
+      restart: exit_on_failure
+
+  show-report:
+    command: node first-job/worker.mjs result "$(printenv INVOICE_REQUEST_ID || echo demo-1)"
+    depends_on:
+      report-worker:
+        condition: process_completed_successfully
+    availability:
+      restart: exit_on_failure
